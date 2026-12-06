@@ -1,21 +1,630 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Humor in Collective Crisis</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="How people used memes, GIFs and videos during the COVID-19 pandemic, and what humor did for them. An interactive capstone set in the winter of 2022.">
+  <meta name="theme-color" content="#0f1530">
+
+  <!-- Bump ?v= on the css/js links below after each change so browsers fetch fresh copies. -->
+  <!-- Set mode classes before first paint: draft mode (?draft) and reduced/paused motion. -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      if (/[?&]draft(=|&|$)/.test(location.search)) d.classList.add('draft-mode');
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try { if (localStorage.getItem('lockdown.paused') === 'true') reduce = true; } catch (e) {}
+      if (reduce) d.classList.add('motion-paused');
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/base.css?v=6">
+  <link rel="stylesheet" href="css/immersive.css?v=6">
+  <link rel="stylesheet" href="css/interactions.css?v=6">
 </head>
 <body>
-  <header>
-    <h1>Humor in Collective Crisis</h1>
-    <p class="subtitle">Memes, GIFs and videos during the COVID-19 pandemic</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Page backdrop that follows the time of day. Cards stay high-contrast on top of it. -->
+  <div id="ambient" aria-hidden="true">
+    <div class="tint" data-tint="dawn"></div>
+    <div class="tint" data-tint="day"></div>
+    <div class="tint" data-tint="dusk"></div>
+  </div>
+
+  <!-- ============================================================
+       "Lockdown OS" status bar (sticky). Filled in by js/clock.js.
+       ============================================================ -->
+  <header class="statusbar" id="statusbar">
+    <div class="sb-clockgroup" role="group" aria-label="Simulated pandemic clock">
+      <span class="sb-date" id="sb-date"><span class="sb-weekday" id="sb-weekday">Mon</span><span id="sb-monthday">, Jan 3</span><span class="sb-year" id="sb-year">, 2022</span></span>
+      <span class="sb-clock" id="sb-clock">7:00:00 AM</span>
+      <span class="sb-daycount">Day <span data-clock="daycount">664</span><span class="sb-long"> of the pandemic</span></span>
+    </div>
+
+    <div class="sb-controls">
+      <svg class="sb-mini" viewBox="0 0 36 22" width="36" height="22" aria-hidden="true" focusable="false">
+        <defs><clipPath id="mini-clip"><rect x="1" y="1" width="34" height="20" rx="3"/></clipPath></defs>
+        <g clip-path="url(#mini-clip)">
+          <rect data-mini="night" width="36" height="22" fill="#0b1030"/>
+          <rect data-mini="day" width="36" height="22" fill="#9cc6f7" opacity="0"/>
+          <rect data-mini="dawn" width="36" height="22" fill="#f2b3a6" opacity="0"/>
+          <rect data-mini="dusk" width="36" height="22" fill="#9b5b9c" opacity="0"/>
+          <path d="M3 20 A15 16 0 0 1 33 20" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="1.5 2"/>
+          <circle id="mini-sun" r="3" fill="#ffd36b"/>
+          <circle id="mini-moon" r="2.5" fill="#f3f0e0" opacity="0"/>
+          <rect y="19" width="36" height="3" fill="#0b0f26"/>
+        </g>
+        <rect x="1" y="1" width="34" height="20" rx="3" fill="none" stroke="#5a6299" stroke-width="1.5"/>
+        <line x1="18" y1="1" x2="18" y2="21" stroke="#5a6299" stroke-width="1.2"/>
+      </svg>
+
+      <button type="button" class="sb-btn" id="btn-pause" aria-pressed="false" aria-label="Pause animations" title="Pause animations">
+        <svg class="icon-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>
+        <svg class="icon-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 2.5v11l9-5.5z"/></svg>
+      </button>
+
+      <button type="button" class="sb-btn sb-sound" id="btn-sound" aria-label="Sound is off" title="Sound is off">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 6h3l4-3.5v11L5 10H2z"/><path d="M11 5.5l4 5M15 5.5l-4 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+      </button>
+
+      <button type="button" class="sb-btn sb-menu-btn" id="btn-menu" aria-expanded="false" aria-controls="section-menu" aria-label="Section menu">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="sb-menu-label" id="menu-label" aria-hidden="true">Sections</span>
+      </button>
+    </div>
+
+    <!-- Slim "Day 1 → Day 8" progress indicator. Ticks are added by js/main.js. -->
+    <div class="progress" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+      <div class="progress-ticks" id="progress-ticks"></div>
+    </div>
+
+    <nav class="section-menu" id="section-menu" aria-label="Sections" hidden>
+      <ol id="section-menu-list"></ol>
+    </nav>
   </header>
-  <main>
-    <p>Site under construction.</p>
+
+  <!-- One toast at a time (js/main.js). -->
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+  <main id="main" tabindex="-1">
+
+    <!-- ============================================================
+         0. HERO  (#wake-up)
+         ============================================================ -->
+    <section id="wake-up" class="hero" data-nav="Wake up" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <p class="hero-daylabel">Day <span data-clock="daycount">664</span> of the pandemic</p>
+        <p class="hero-headline">Wake up. It's another day.</p>
+        <h1 id="hero-title">Humor in Collective Crisis</h1>
+        <p class="hero-sub"><em>Memes, GIFs, and videos during the COVID-19 pandemic</em></p>
+        <p class="hero-hook">What do <em>you</em> find funny? Would your friend laugh at the same meme? If not, why not?</p>
+        <a class="btn btn-start" href="#rate-the-feed">Start your day <span aria-hidden="true">↓</span></a>
+      </div>
+
+      <div class="hero-scene">
+        <!-- Bedroom window. Sky, sun, moon and stars are driven by js/sky.js. -->
+        <svg class="scene" id="scene" viewBox="120 50 760 640" role="img" aria-labelledby="scene-title scene-desc">
+          <title id="scene-title">A bedroom window, day after day</title>
+          <desc id="scene-desc">Through a bedroom window, the sun rises over the city, crosses the sky and sets; then the moon and stars pass and the sun rises again. A desk lamp, a mug, a rapid test and a laptop showing a video call sit on the windowsill.</desc>
+          <defs>
+            <linearGradient id="g-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060920"/><stop offset=".65" stop-color="#121a46"/><stop offset="1" stop-color="#27306b"/></linearGradient>
+            <linearGradient id="g-dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f78c0"/><stop offset=".55" stop-color="#f3a7b9"/><stop offset="1" stop-color="#ffcfb0"/></linearGradient>
+            <linearGradient id="g-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78b0f2"/><stop offset=".6" stop-color="#bcd9ff"/><stop offset="1" stop-color="#e8f2ff"/></linearGradient>
+            <linearGradient id="g-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#352765"/><stop offset=".55" stop-color="#c86b98"/><stop offset="1" stop-color="#ff9e5e"/></linearGradient>
+            <linearGradient id="g-ff" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2356"/><stop offset=".35" stop-color="#6a5a9e"/><stop offset=".7" stop-color="#d98fa6"/><stop offset="1" stop-color="#9cc6f7"/></linearGradient>
+            <radialGradient id="g-sun"><stop offset="0" stop-color="#fff6d2"/><stop offset=".3" stop-color="#ffd36b" stop-opacity=".85"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
+            <radialGradient id="g-lamp"><stop offset="0" stop-color="#ffb86b" stop-opacity=".55"/><stop offset="1" stop-color="#ffb86b" stop-opacity="0"/></radialGradient>
+            <radialGradient id="g-screen"><stop offset="0" stop-color="#7aa2ff" stop-opacity=".45"/><stop offset="1" stop-color="#7aa2ff" stop-opacity="0"/></radialGradient>
+            <radialGradient id="g-daylight" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#ffe6c7" stop-opacity=".22"/><stop offset="1" stop-color="#ffe6c7" stop-opacity="0"/></radialGradient>
+            <clipPath id="clip-window"><rect x="180" y="100" width="640" height="520"/></clipPath>
+          </defs>
+
+          <!-- Daylight spilling onto the wall -->
+          <rect class="wall-daylight" x="120" y="50" width="760" height="640" fill="url(#g-daylight)" opacity="0"/>
+
+          <!-- Outside: sky layers (opacity crossfades), stars, sun, moon, city -->
+          <g clip-path="url(#clip-window)">
+            <rect data-sky="night" x="180" y="100" width="640" height="520" fill="url(#g-night)"/>
+            <rect data-sky="day" x="180" y="100" width="640" height="520" fill="url(#g-day)" opacity="0"/>
+            <rect data-sky="dawn" x="180" y="100" width="640" height="520" fill="url(#g-dawn)" opacity="0"/>
+            <rect data-sky="dusk" x="180" y="100" width="640" height="520" fill="url(#g-dusk)" opacity="0"/>
+            <g class="stars" id="stars"></g>
+            <g class="sun" id="sun"><circle r="95" fill="url(#g-sun)"/><circle r="32" fill="#fff1bf"/></g>
+            <g class="moon" id="moon" opacity="0"><circle r="60" fill="#dfe6ff" opacity=".08"/><path d="M0,-26 A26,26 0 0,0 0,26 A14,26 0 0,1 0,-26Z" fill="#f3f0e0"/></g>
+            <rect data-sky="ff" x="180" y="100" width="640" height="520" fill="url(#g-ff)" opacity="0"/>
+            <path class="skyline" fill="#0b0f26" d="M180,620 V545 H215 V520 H262 V560 H300 V500 H340 V478 H360 V500 H392 V540 H430 V512 H478 V560 H515 V530 H560 V495 H600 V470 H612 V495 H640 V548 H690 V520 H735 V555 H770 V508 H820 V620 Z"/>
+            <g class="city-lights" id="city-lights" fill="#ffcf7a">
+              <rect x="226" y="532" width="6" height="8"/><rect x="244" y="548" width="6" height="8"/>
+              <rect x="312" y="512" width="6" height="8"/><rect x="324" y="530" width="6" height="8"/>
+              <rect x="372" y="514" width="6" height="8"/><rect x="442" y="524" width="6" height="8"/>
+              <rect x="458" y="542" width="6" height="8"/><rect x="528" y="542" width="6" height="8"/>
+              <rect x="572" y="508" width="6" height="8"/><rect x="584" y="526" width="6" height="8"/>
+              <rect x="604" y="480" width="5" height="7"/><rect x="702" y="532" width="6" height="8"/>
+              <rect x="782" y="520" width="6" height="8"/><rect x="798" y="540" width="6" height="8"/>
+            </g>
+          </g>
+
+          <!-- Window frame -->
+          <g class="frame">
+            <rect x="170" y="90" width="660" height="540" fill="none" stroke="#262d5c" stroke-width="20"/>
+            <rect x="494" y="100" width="12" height="520" fill="#262d5c"/>
+            <rect x="180" y="354" width="640" height="12" fill="#262d5c"/>
+            <rect x="180" y="100" width="640" height="520" fill="none" stroke="#3a4380" stroke-width="2"/>
+            <path d="M200,130 L320,100 M200,190 L420,100" stroke="#ffffff" stroke-opacity=".06" stroke-width="18"/>
+          </g>
+
+          <!-- Curtains -->
+          <path d="M140,72 H880" stroke="#4a4f85" stroke-width="6" stroke-linecap="round"/>
+          <path class="curtain" fill="#2e2552" d="M140,76 H212 C200,230 222,420 196,640 H140 Z"/>
+          <path class="curtain" fill="#2e2552" d="M860,76 H788 C800,230 778,420 804,640 H860 Z"/>
+          <path fill="#3a2f63" d="M150,76 C158,240 150,430 158,640 H168 C160,430 170,240 162,76 Z M838,76 C842,240 832,430 840,640 H850 C842,430 852,240 848,76 Z"/>
+
+          <!-- Glows (opacity follows the time of day) -->
+          <circle class="lamp-glow" cx="270" cy="500" r="170" fill="url(#g-lamp)"/>
+          <ellipse class="screen-glow" cx="688" cy="575" rx="170" ry="120" fill="url(#g-screen)"/>
+
+          <!-- Windowsill -->
+          <rect x="130" y="620" width="740" height="34" rx="4" fill="#2b3166"/>
+          <rect x="138" y="654" width="724" height="14" fill="#20264f"/>
+
+          <!-- Desk lamp -->
+          <g class="lamp">
+            <ellipse cx="255" cy="617" rx="34" ry="7" fill="#3b3f6e"/>
+            <path d="M255,612 L274,540 L236,490" fill="none" stroke="#4d5390" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M214,478 L258,462 L288,502 L240,520 Z" fill="#ffb86b"/>
+            <path d="M240,520 L288,502" stroke="#ffe2b8" stroke-width="4" stroke-linecap="round"/>
+          </g>
+
+          <!-- Mug -->
+          <g class="mug">
+            <rect x="318" y="590" width="30" height="30" rx="4" fill="#c86b98"/>
+            <path d="M348,597 h6 a6,6 0 0 1 0,14 h-6" fill="none" stroke="#c86b98" stroke-width="4"/>
+          </g>
+
+          <!-- At-home rapid test (two lines!) -->
+          <g class="rapid-test">
+            <rect x="378" y="604" width="70" height="16" rx="5" fill="#f2f0ea"/>
+            <rect x="398" y="608" width="26" height="8" rx="2" fill="#dcd8cf"/>
+            <rect x="405" y="608" width="2.5" height="8" fill="#d0342c"/>
+            <rect x="414" y="608" width="2.5" height="8" fill="#d0342c"/>
+            <circle cx="436" cy="612" r="3.5" fill="#dcd8cf"/>
+          </g>
+
+          <!-- Laptop showing a video-call grid -->
+          <g class="laptop">
+            <rect x="602" y="516" width="172" height="106" rx="7" fill="#1a1f3d" stroke="#3c4378" stroke-width="3"/>
+            <rect x="610" y="524" width="156" height="90" rx="2" fill="#0d1638"/>
+            <rect x="612" y="526" width="75" height="42" fill="#22305f"/>
+            <rect x="689" y="526" width="75" height="42" fill="#2a2a5c"/>
+            <rect x="612" y="570" width="75" height="42" fill="#263a63"/>
+            <rect x="689" y="570" width="75" height="42" fill="#1e2a55"/>
+            <g fill="#7aa2ff" opacity=".75">
+              <circle cx="649" cy="542" r="7"/><path d="M636,566 a13,10 0 0 1 26,0z"/>
+              <circle cx="726" cy="542" r="7"/><path d="M713,566 a13,10 0 0 1 26,0z"/>
+              <circle cx="649" cy="586" r="7"/><path d="M636,610 a13,10 0 0 1 26,0z"/>
+            </g>
+            <rect x="700" y="582" width="52" height="10" rx="5" fill="#d0342c" opacity=".85"/>
+            <rect x="575" y="622" width="226" height="7" rx="3" fill="#3c4378"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         EDITING NOTES FOR MARTIN
+         - class="draft": text Claude drafted. Rewrite it in your own voice.
+         - class="todo":  something only you can supply. Hidden on the live
+                          site; view the page with ?draft to see all of them.
+         - Citations link to #ref-<id> entries rendered from js/data.js.
+         ============================================================ -->
+
+    <!-- ============================================================
+         1. RATE THE FEED  (#rate-the-feed)
+         Significance + framing (≈120 words with the hero).
+         ============================================================ -->
+    <section id="rate-the-feed" class="chapter" data-day="1" data-nav="Rate the feed" aria-labelledby="h-rate">
+      <header class="chapter-head">
+        <p class="kicker">Day 1</p>
+        <h2 id="h-rate">Rate the feed</h2>
+      </header>
+
+      <div class="card prose">
+        <p class="question"><span class="question-label">The question</span>
+          How did people use humor during the pandemic, through memes, GIFs and videos? What psychological needs does humor satisfy, and in what ways is it adaptive or maladaptive?</p>
+
+        <p class="draft">When the WHO declared COVID-19 a pandemic on March 11, 2020, much of the world went through the same crisis at once, and mostly from home. By the Omicron winter of early 2022, a lot of that shared life ran through screens, and so did the jokes.</p>
+
+        <p class="draft">Knowing which kinds of humor help, and which may hurt, matters for <strong>people who design first- and second-line responses to crisis and trauma</strong>, and for anyone curious about the psychology of crisis.</p>
+
+        <p class="draft">In one study, researchers asked people to rate 36 COVID memes on five 1–5 scales: how funny, relatable, shareable, negative and offensive each one was (<a class="cite" href="#ref-akram2021">Akram et al., 2021</a>). Now it's your turn.</p>
+      </div>
+
+      <!-- Rate the Feed (§6.1): posts and scales are rendered from js/data.js
+           (memes with section 'rate-the-feed', and rateScales). -->
+      <div class="feed-wrap">
+        <p class="feed-pill" id="feed-pill" aria-live="polite">0/5 rated</p>
+        <div class="feed" id="feed" aria-label="Your feed"></div>
+      </div>
+
+      <p class="teaser">We'll come back to your ratings later.</p>
+    </section>
+
+    <!-- ============================================================
+         2. HOW WE LAUGHED  (#how-we-laughed)  ≈150 words
+         ============================================================ -->
+    <section id="how-we-laughed" class="chapter" data-day="2" data-nav="How we laughed" aria-labelledby="h-laughed">
+      <header class="chapter-head">
+        <p class="kicker">Day 2</p>
+        <h2 id="h-laughed">How we laughed</h2>
+      </header>
+
+      <div class="card prose">
+        <p class="draft">With offices, classrooms and parties closed, social life moved onto screens. Humor came with it: memes, GIFs, short videos, jokes on video calls and group chats that never went quiet.</p>
+        <p class="draft">A <strong>meme</strong> is a piece of popular culture that people pass around, copy and change, and that creates a shared experience along the way (<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>).</p>
+      </div>
+
+      <!-- Group chat: one fact per message. Reveal-on-scroll comes in milestone 2. -->
+      <div class="chat" role="log" aria-label="Group chat: the lockdown crew">
+        <p class="chat-title" aria-hidden="true">the lockdown crew · 4 members</p>
+        <div class="bubble"><span class="bubble-name">Sam</span><p class="draft">Day 600-something. My entire social life is this chat and two video calls a week</p></div>
+        <div class="bubble is-me"><span class="bubble-name">You</span><p class="draft">researchers would call what we do here "memes": bits of culture we pass around, copy and remix, so it feels shared (<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>)</p></div>
+        <div class="bubble"><span class="bubble-name">Jordan</span><p class="draft">the WHO literally advised limiting COVID news and turning to non-news media instead. so memes are basically doctor's orders (<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>)</p></div>
+        <div class="bubble"><span class="bubble-name">Priya</span><p class="draft">one study got its COVID memes straight from Reddit communities dedicated to coronavirus memes (<a class="cite" href="#ref-akram2021">Akram et al., 2021</a>)</p></div>
+        <div class="bubble"><span class="bubble-name">Priya</span><p class="draft">they collected 45 popular ones and kept 36 after testing them (<a class="cite" href="#ref-akram2021">Akram et al., 2021</a>)</p></div>
+        <div class="bubble todo"><span class="bubble-name">Sam</span><p>TODO (Martin): one message with your own example of how you or your friends joked during lockdown.</p></div>
+        <figure class="bubble bubble-media" data-meme-slot="chat-video"></figure>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         3. WHAT HUMOR GAVE US  (#what-humor-gave-us)  ≈200 words
+         First thesis statement.
+         ============================================================ -->
+    <section id="what-humor-gave-us" class="chapter" data-day="3" data-nav="What humor gave us" aria-labelledby="h-gave">
+      <header class="chapter-head">
+        <p class="kicker">Day 3</p>
+        <h2 id="h-gave">What humor gave us</h2>
+      </header>
+
+      <div class="notifs">
+        <details class="notif">
+          <summary>
+            <span class="notif-app" aria-hidden="true">Need 1</span>
+            <span class="notif-title">Reframing the threat</span>
+            <span class="notif-line draft">A joke lets you look at something frightening from a lighter angle.</span>
+            <span class="notif-more" aria-hidden="true">The evidence</span>
+          </summary>
+          <div class="notif-body">
+            <p class="draft"><a class="cite" href="#ref-akram2021">Akram et al. (2021)</a> tentatively suggest COVID memes may help by offering a humorous take on a bad situation. This is a form of <strong>cognitive reappraisal</strong>: changing how you think about a situation to change how it feels. <a class="cite" href="#ref-tsukawaki2021">Tsukawaki and Imura (2021)</a> also describe reframing as a protective mechanism.</p>
+          </div>
+        </details>
+
+        <details class="notif">
+          <summary>
+            <span class="notif-app" aria-hidden="true">Need 2</span>
+            <span class="notif-title">Feeling less alone</span>
+            <span class="notif-line draft">Sharing a meme says: it's not just you.</span>
+            <span class="notif-more" aria-hidden="true">The evidence</span>
+          </summary>
+          <div class="notif-body">
+            <p class="draft">The biggest gap between anxious and non-anxious people was in how willing they were to <strong>share</strong> memes: 2.75 vs 2.25 on a 1–5 scale (d = 0.66). The authors suggest memes may offer a sense of peer support (<a class="cite" href="#ref-akram2021">Akram et al., 2021</a>). Separately, <strong>affiliative humor</strong>, joking to bond with others, weakened the link between self-isolation and depression (<a class="cite" href="#ref-tsukawaki2021">Tsukawaki &amp; Imura, 2021</a>).</p>
+          </div>
+        </details>
+
+        <details class="notif">
+          <summary>
+            <span class="notif-app" aria-hidden="true">Need 3</span>
+            <span class="notif-title">Feeling able to cope</span>
+            <span class="notif-line draft">A good meme lifts your mood, and mood is linked to confidence.</span>
+            <span class="notif-more" aria-hidden="true">The evidence</span>
+          </summary>
+          <div class="notif-body">
+            <p class="draft">In an experiment, memes raised positive emotion (4.71 vs 3.85 for non-meme content). Positive emotion was in turn linked to higher <strong>coping efficacy</strong>, the confidence that you can handle the pandemic's challenges. Memes had no direct effect on anxiety, COVID stress or coping (<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>).</p>
+          </div>
+        </details>
+      </div>
+
+      <p class="thesis draft">It's not the laugh, it's who you share it with.</p>
+      <p class="todo note-todo">TODO (Martin): confirm or reword the thesis. Reuse the same wording in the epilogue.</p>
+    </section>
+
+    <!-- ============================================================
+         4. FACE IT OR ESCAPE IT?  (#face-it-or-escape-it)  ≈150 words
+         ============================================================ -->
+    <section id="face-it-or-escape-it" class="chapter" data-day="4" data-nav="Face it or escape it?" aria-labelledby="h-face">
+      <header class="chapter-head">
+        <p class="kicker">Day 4</p>
+        <h2 id="h-face">Face it or escape it?</h2>
+      </header>
+
+      <p class="prompt">It's 11 PM, Day 680. Which one actually helps?</p>
+
+      <!-- Milestone 2 makes these choosable and gates the reveal behind the choice. -->
+      <div class="meme-trio">
+        <figure class="trio-item"><figcaption class="trio-label">A · Lockdown caption</figcaption><div data-meme-slot="face-A"></div></figure>
+        <figure class="trio-item"><figcaption class="trio-label">B · Same template, other caption</figcaption><div data-meme-slot="face-B"></div></figure>
+        <figure class="trio-item"><figcaption class="trio-label">C · Cute baby animal</figcaption><div data-meme-slot="face-C"></div></figure>
+      </div>
+
+      <div class="card prose">
+        <h3 class="card-title">What the experiment found <span class="card-source">(<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>)</span></h3>
+        <ul class="chips">
+          <li class="chip draft"><strong>COVID caption:</strong> lower COVID stress (4.12 vs 4.40) and deeper processing (4.08 vs 3.55)</li>
+          <li class="chip draft"><strong>Animals vs humans:</strong> rated cuter (5.50 vs 4.02), processed less deeply (3.61 vs 4.02), slightly lower coping confidence (4.91 vs 5.16)</li>
+          <li class="chip draft"><strong>Any meme:</strong> more positive emotion, which was linked to greater coping confidence</li>
+          <li class="chip chip-twist draft"><strong>Plot twist:</strong> how funny people found the memes did not predict any of these outcomes</li>
+        </ul>
+        <p class="draft">Why would a meme about the pandemic beat an escape from it? COVID-captioned memes got people thinking more deeply about the content, and <strong>deeper processing was linked to higher coping confidence</strong>. Cute animals pulled the other way: cuteness in general was linked to lower coping confidence (<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>).</p>
+        <p class="reflection draft">Facing the stressor through humor seemed to help more than escaping it.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         5. ADAPTIVE OR MALADAPTIVE?  (#adaptive-or-maladaptive)  ≈170 words
+         ============================================================ -->
+    <section id="adaptive-or-maladaptive" class="chapter" data-day="5" data-nav="Adaptive or maladaptive?" aria-labelledby="h-adaptive">
+      <header class="chapter-head">
+        <p class="kicker">Day 5</p>
+        <h2 id="h-adaptive">Adaptive or maladaptive?</h2>
+      </header>
+
+      <div class="card prose">
+        <p class="draft">Psychologists sort everyday humor into four styles along two lines: is it aimed at yourself or at others, and does it help or harm (<a class="cite" href="#ref-martin2003">Martin et al., 2003</a>, as described in <a class="cite" href="#ref-tsukawaki2021">Tsukawaki &amp; Imura, 2021</a>)? Tsukawaki and Imura surveyed 400 Tokyo residents during the city's 2020 lockdown to see how each style related to depression.</p>
+        <p class="todo note-todo">TODO (Martin): decide whether to cite Martin et al. (2003) directly or only "as cited in Tsukawaki &amp; Imura, 2021".</p>
+      </div>
+
+      <!-- 2×2 grid: columns = self / others, rows = helpful / harmful. Tap a card to flip it. -->
+      <div class="style-grid" role="group" aria-label="Four humor styles: self or others, helpful or harmful">
+        <p class="axis axis-x" aria-hidden="true"><span>Aimed at yourself</span><span>Aimed at others</span></p>
+        <p class="axis axis-y" aria-hidden="true"><span>Helpful</span><span>Harmful</span></p>
+
+        <button type="button" class="flip" id="style-self-enhancing" aria-pressed="false" data-tone="good">
+          <span class="flip-face flip-front">
+            <span class="flip-icon" aria-hidden="true">🪴</span>
+            <span class="flip-name">Self-enhancing</span>
+            <span class="flip-pos">Self · helpful</span>
+            <span class="flip-joke draft">"Day 680: my houseplants are my coworkers now. Today's meeting went great."</span>
+            <span class="flip-hint" aria-hidden="true">Tap to flip</span>
+          </span>
+          <span class="flip-face flip-back">
+            <span class="flip-name">Self-enhancing</span>
+            <span class="flip-def draft">Keeping a humorous outlook to cope with stress, even when you're alone.</span>
+            <span class="flip-finding">Directly predicted <strong>fewer</strong> depressive symptoms, but did not change the isolation link.</span>
+          </span>
+        </button>
+
+        <button type="button" class="flip" id="style-affiliative" aria-pressed="false" data-tone="good">
+          <span class="flip-face flip-front">
+            <span class="flip-icon" aria-hidden="true">🫶</span>
+            <span class="flip-name">Affiliative</span>
+            <span class="flip-pos">Others · helpful</span>
+            <span class="flip-joke draft">"New group-chat rule: whoever freezes on camera with the funniest face picks tonight's movie."</span>
+            <span class="flip-hint" aria-hidden="true">Tap to flip</span>
+          </span>
+          <span class="flip-face flip-back">
+            <span class="flip-name">Affiliative</span>
+            <span class="flip-def draft">Humor used to bond with and amuse others.</span>
+            <span class="flip-finding"><strong>Protective:</strong> it weakened the isolation→depression link. People low in it had more depressive symptoms the more they isolated; people high in it showed no such link.</span>
+          </span>
+        </button>
+
+        <button type="button" class="flip" id="style-self-defeating" aria-pressed="false" data-tone="notice">
+          <span class="flip-face flip-front">
+            <span class="flip-icon" aria-hidden="true">🙃</span>
+            <span class="flip-name">Self-defeating</span>
+            <span class="flip-pos">Self · harmful</span>
+            <span class="flip-joke draft">"I was on mute for the whole meeting. Honestly, my best presentation yet."</span>
+            <span class="flip-hint" aria-hidden="true">Tap to flip</span>
+          </span>
+          <span class="flip-face flip-back">
+            <span class="flip-name">Self-defeating</span>
+            <span class="flip-def draft">Joking at your own expense, often to win others' approval.</span>
+            <span class="flip-finding">Directly predicted <strong>more</strong> depressive symptoms, but did not change the isolation link.</span>
+          </span>
+        </button>
+
+        <button type="button" class="flip" id="style-aggressive" aria-pressed="false" data-tone="notice">
+          <span class="flip-face flip-front">
+            <span class="flip-icon" aria-hidden="true">🌶️</span>
+            <span class="flip-name">Aggressive</span>
+            <span class="flip-pos">Others · harmful</span>
+            <span class="flip-joke draft">"Sure, Kevin, tell us again how your sourdough starter has 'a personality.'"</span>
+            <span class="flip-hint" aria-hidden="true">Tap to flip</span>
+          </span>
+          <span class="flip-face flip-back">
+            <span class="flip-name">Aggressive</span>
+            <span class="flip-def draft">Humor that teases or puts other people down.</span>
+            <span class="flip-finding"><strong>A risk factor:</strong> it strengthened the isolation→depression link.</span>
+          </span>
+        </button>
+      </div>
+      <p class="grid-source">Findings: <a class="cite" href="#ref-tsukawaki2021">Tsukawaki &amp; Imura, 2021</a>.</p>
+
+      <div class="card prose">
+        <p class="draft">In this sample, how much people self-isolated was <strong>not</strong> significantly related to depression on its own. What changed the picture were the two styles aimed at other people: affiliative humor seemed to buffer isolation, and aggressive humor seemed to make it worse. That pattern points to <strong>social connection</strong>, not amusement, as what mattered (<a class="cite" href="#ref-tsukawaki2021">Tsukawaki &amp; Imura, 2021</a>).</p>
+      </div>
+
+      <div class="card todo placeholder"><p>Build placeholder (milestone 2): the What's Your Humor Style? quiz, with the banner "For fun, not a diagnostic. Based on the four styles in Martin et al. (2003)."</p></div>
+    </section>
+
+    <!-- ============================================================
+         6. WHY DIDN'T THEY LAUGH?  (#why-didnt-they-laugh)  ≈150 words
+         ============================================================ -->
+    <section id="why-didnt-they-laugh" class="chapter" data-day="6" data-nav="Why didn't they laugh?" aria-labelledby="h-why">
+      <header class="chapter-head">
+        <p class="kicker">Day 6</p>
+        <h2 id="h-why">Why didn't they laugh?</h2>
+      </header>
+
+      <div class="split">
+        <div class="split-meme" data-meme-slot="split-view"></div>
+        <div class="split-readers">
+          <div class="reader reader-a">
+            <span class="reader-avatar" aria-hidden="true">A</span>
+            <p><span class="reader-name">Reader A</span> <span class="draft">Laughs and forwards it instantly: their dog has looked exactly this happy since March 2020.</span></p>
+          </div>
+          <div class="reader reader-b">
+            <span class="reader-avatar" aria-hidden="true">B</span>
+            <p><span class="reader-name">Reader B</span> <span class="draft">Doesn't laugh: two weeks stuck inside, and the dog is the only one enjoying it.</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card prose">
+        <p class="draft">People with severe anxiety (n = 80) rated the same COVID memes as funnier (3.67 vs 3.42), more relatable (2.71 vs 2.43) and <strong>especially more shareable</strong> (2.75 vs 2.25) than people with minimal anxiety (n = 100). Differences in emotion regulation did not explain the gap, and as a one-time survey the study can't show that anxiety caused it (<a class="cite" href="#ref-akram2021">Akram et al., 2021</a>).</p>
+        <p class="draft">What's in the meme matters too: animal memes were rated cuter than human ones but were processed less deeply (<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>).</p>
+        <p class="draft">So may culture. Tsukawaki and Imura's (2021) participants lived through Japan's "mild lockdown," which relied on voluntary cooperation with no penalties, and the authors warn their results may not carry over to other cultures.</p>
+        <div class="todo note-todo">
+          <p><strong>TODO (Martin): personality source.</strong> Add an APA citation, a one-line finding and how it fits. Add it to References too.</p>
+          <p><strong>TODO (Martin): culture source.</strong> Add an APA citation on differences in humor between cultures, a one-line finding and how it fits. Add it to References too.</p>
+          <p><strong>TODO (Martin): mechanism paragraph</strong> (2–3 sentences) on why the same meme lands differently, combining the reader, the meme and the culture.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         7. YOUR FEED VS THE RESEARCH  (#your-feed-vs-research)  ≈40 words
+         ============================================================ -->
+    <section id="your-feed-vs-research" class="chapter" data-day="7" data-nav="Your feed vs the research" aria-labelledby="h-vs">
+      <header class="chapter-head">
+        <p class="kicker">Day 7</p>
+        <h2 id="h-vs">Your feed vs the research</h2>
+      </header>
+
+      <div class="card prose">
+        <!-- Results chart: rendered by js/interactions.js from your Day 1 ratings
+             and the Akram et al. (2021) group means in js/data.js. -->
+        <div class="results" id="feed-results" hidden>
+          <h3 class="card-title" id="results-title">Your ratings vs the two groups in <a class="cite" href="#ref-akram2021">Akram et al. (2021)</a></h3>
+          <ul class="results-legend" id="results-legend" aria-label="Legend"></ul>
+          <div class="results-chart" id="results-chart"></div>
+          <p class="results-basis" id="results-basis"></p>
+          <details class="results-table">
+            <summary>Show as a table</summary>
+            <div class="table-scroll">
+              <table class="studies results-tbl">
+                <thead><tr><th scope="col">Scale</th><th scope="col">You</th><th scope="col">Anxious (n = 80)</th><th scope="col">Control (n = 100)</th><th scope="col">Difference between groups</th></tr></thead>
+                <tbody id="results-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+        <p class="results-empty draft">You haven't rated the feed yet. <a href="#rate-the-feed">Go back to Day 1</a> to try it, then come back here.</p>
+        <p class="chart-caption">Your scores don't measure anything about you. They're here to show how the same memes land differently for different people.</p>
+        <p class="draft">In the research, the clearest difference between groups wasn't how funny the memes seemed. It was how much people wanted to share them (<a class="cite" href="#ref-akram2021">Akram et al., 2021</a>).</p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         8. WHAT WE CAN'T KNOW  (#what-we-cant-know)  ≈250 words
+         ============================================================ -->
+    <section id="what-we-cant-know" class="chapter" data-day="8" data-nav="What we can't know" aria-labelledby="h-cant">
+      <header class="chapter-head">
+        <p class="kicker">Day 8</p>
+        <h2 id="h-cant">What we can't know</h2>
+      </header>
+
+      <div class="card card-wide">
+        <div class="table-scroll" role="region" aria-labelledby="studies-caption" tabindex="0">
+          <table class="studies">
+            <caption id="studies-caption">The three core studies side by side</caption>
+            <thead>
+              <tr><th scope="col">Study</th><th scope="col">Design</th><th scope="col">Who</th><th scope="col">Where</th><th scope="col">When</th><th scope="col">Main caveat</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><a class="cite" href="#ref-akram2021">Akram et al. (2021)</a></th><td>Cross-sectional survey</td><td>410 adults, mostly young women (84% female, mean age ≈23)</td><td>UK-based recruitment, online</td><td>Published 2021</td><td>Correlational; no non-COVID comparison memes</td></tr>
+              <tr><th scope="row"><a class="cite" href="#ref-myrick2022">Myrick et al. (2022)</a></th><td>Online experiment</td><td>748 US adults (mean age ≈42)</td><td>USA, online</td><td>Dec 2020</td><td>Only three memes per person</td></tr>
+              <tr><th scope="row"><a class="cite" href="#ref-tsukawaki2021">Tsukawaki &amp; Imura (2021)</a></th><td>Cross-sectional survey</td><td>400 adults aged 21–69 (mean age ≈50)</td><td>Tokyo, Japan</td><td>May 16, 2020</td><td>Self-report; Japanese sample only</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card prose">
+        <h3 class="card-title">Why the evidence is worth taking seriously</h3>
+        <p class="draft">The three studies drew on very different people: young, mostly female adults recruited in the UK, US adults online, and middle-aged Tokyo residents. They used different methods, and one was an experiment. Yet all three point the same way: <strong>the social side of humor mattered more than the laugh itself.</strong></p>
+
+        <h3 class="card-title">Where it falls short</h3>
+        <p class="draft">Two of the three studies were one-time snapshots built on self-report, so they show associations, not causes. Myrick et al.'s experiment used a dose of only three memes, which may be too little to shift stress. Akram et al. had no non-COVID comparison memes, and their results can't be extended to people clinically diagnosed with anxiety; few of Tsukawaki and Imura's participants were students.</p>
+
+        <h3 class="card-title">My position</h3>
+        <div class="todo note-todo">
+          <p><strong>TODO (Martin): My position</strong> (3–5 sentences, your own beliefs and biases). Prompts: Do you find the thesis convincing, and how strongly? Which study do you trust most, and why? What in your own pandemic experience shapes how you read this? What study would you want run next?</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         9. EPILOGUE  (#epilogue)  ≈170 words
+         Entering this section ends the loop: the clock fast-forwards
+         to May 5, 2023 and the sun stays up (js/main.js + js/clock.js).
+         ============================================================ -->
+    <section id="epilogue" class="chapter chapter-epilogue" data-nav="Epilogue" aria-labelledby="h-epilogue">
+      <header class="chapter-head">
+        <p class="kicker">Day <span data-clock="epilogue-day">1,151</span> · Friday, May 5, 2023</p>
+        <h2 id="h-epilogue">The loop ends</h2>
+      </header>
+
+      <div class="card prose">
+        <p class="draft">On May 5, 2023, the WHO declared that COVID-19 was no longer a global health emergency. Looking back, humor seemed to help most when it connected people, by reframing the threat together and making isolation feel smaller. <strong>It's not the laugh, it's who you share it with.</strong></p>
+
+        <h3 class="card-title">What this could mean for the next crisis</h3>
+        <p class="draft">Memes could be a cheap, easy-to-reach tool to support coping, and health messengers who use them may do better with memes of adult humans than cute animals (<a class="cite" href="#ref-myrick2022">Myrick et al., 2022</a>). Programs could also encourage affiliative humor and discourage aggressive humor (<a class="cite" href="#ref-tsukawaki2021">Tsukawaki &amp; Imura, 2021</a>).</p>
+        <p class="draft">These ideas are for people who design first- and second-line responses to crisis and trauma, and for anyone interested in the psychology of crisis.</p>
+
+        <div class="share-row">
+          <button type="button" class="btn" id="btn-share">Share this site</button>
+        </div>
+      </div>
+
+      <p class="support-note draft">If the pandemic years still feel heavy, consider talking with someone you trust or a counseling service.</p>
+    </section>
+
+    <!-- ============================================================
+         10. REFERENCES  (#references)
+         References and media credits are rendered from js/data.js.
+         ============================================================ -->
+    <section id="references" class="chapter chapter-refs" data-nav="References" aria-labelledby="h-refs">
+      <header class="chapter-head">
+        <p class="kicker">Sources</p>
+        <h2 id="h-refs">References and media credits</h2>
+      </header>
+
+      <div class="card prose">
+        <h3 class="card-title">References</h3>
+        <ol class="refs" id="ref-list"></ol>
+        <div class="todo note-todo">
+          <p>TODO (Martin): add the full APA 7 entries for your Day 6 personality source and culture source.</p>
+        </div>
+
+        <h3 class="card-title">Media credits</h3>
+        <ul class="credits" id="credit-list"></ul>
+
+        <h3 class="card-title">About</h3>
+        <p>Made by Martins Atilla<span class="todo"> for [course name]</span>, Brown University, Fall 2026.</p>
+        <p class="todo note-todo">TODO (Martin): fill in the course name above, and check the course's policy on AI-assisted writing.</p>
+
+        <p class="privacy-note">Your ratings and quiz answers stay in this browser only. <button type="button" class="btn-link" id="btn-clear">Clear my answers</button></p>
+      </div>
+    </section>
+
   </main>
-  <footer>
-    <p>Martins Atilla &middot; Collective Crisis Capstone</p>
+
+  <footer class="site-footer">
+    <p>Humor in Collective Crisis · Martins Atilla · Brown University</p>
   </footer>
+
+  <script src="js/data.js?v=6" defer></script>
+  <script src="js/clock.js?v=6" defer></script>
+  <script src="js/sky.js?v=6" defer></script>
+  <script src="js/interactions.js?v=6" defer></script>
+  <script src="js/main.js?v=6" defer></script>
 </body>
 </html>

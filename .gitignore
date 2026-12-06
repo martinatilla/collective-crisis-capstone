@@ -1,0 +1,17 @@
+# Claude / build-assistant documents: kept locally, never published.
+HANDOFF*
+handoff*
+CLAUDE*
+.claude/
+.claude*
+AGENTS.md
+*.jsonl
+
+# QA screenshots (local only)
+qa/
+
+# OS / editor noise
+.DS_Store
+
+# Raw uploads (copies used by the site live in media/)
+memes_online/

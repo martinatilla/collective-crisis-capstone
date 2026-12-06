@@ -1,0 +1,221 @@
+/* ==========================================================================
+   base.css: design tokens, typography, layout, prose cards, draft mode
+   ========================================================================== */
+
+:root {
+  /* Night bedroom palette */
+  --night: #0f1530;
+  --night-2: #161c3d;      /* wall */
+  --night-3: #1e2550;
+  --glow: #7aa2ff;         /* screen glow */
+  --glow-text: #a3bdff;    /* glow tone that passes AA as small text on night */
+  --lamp: #ffb86b;         /* lamp warm */
+  --dawn: #ffcfb0;
+  --dusk: #c86b98;
+  --blursday: #f4a9d0;
+
+  /* Prose cards: fixed high contrast regardless of time of day */
+  --card: #fbfaf7;
+  --ink: #1d1f2b;
+  --ink-muted: #4a4d5e;
+  --on-night: #eceaf7;
+  --on-night-muted: #b3b8d8;
+
+  --focus-dark: #ffb86b;   /* focus ring on dark surfaces */
+  --focus-light: #2848c8;  /* focus ring on light cards */
+
+  --font-ui: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bar-h: 46px;
+  --radius: 14px;
+  --measure: 68ch;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--night);
+  color: var(--on-night);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-paused) { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+img, svg, video { max-width: 100%; }
+
+h1, h2, h3, h4 {
+  font-family: var(--font-ui);
+  line-height: 1.15;
+  margin: 0 0 0.5em;
+  letter-spacing: -0.01em;
+}
+
+p { margin: 0 0 1em; }
+
+a { color: var(--glow-text); text-underline-offset: 0.18em; }
+.card a { color: #2848c8; }
+
+:focus { outline: none; }
+:focus-visible {
+  outline: 3px solid var(--focus-dark);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.card :focus-visible { outline-color: var(--focus-light); }
+
+main:focus { outline: none; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.skip-link:focus { top: 0.5rem; outline: 3px solid var(--focus-light); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  font: 600 1rem/1 var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--lamp);
+  color: #1d1f2b;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
+
+/* ---------- Chapters ---------- */
+.chapter {
+  position: relative;
+  padding: clamp(4rem, 12vh, 7.5rem) 1rem;
+  min-height: 60vh;
+  scroll-margin-top: var(--bar-h);
+}
+
+.chapter-head {
+  max-width: calc(var(--measure) + 4rem);
+  margin: 0 auto 1.5rem;
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--glow-text);
+  margin-bottom: 0.4rem;
+}
+
+.chapter h2 {
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  color: var(--on-night);
+  margin: 0;
+}
+
+/* Prose cards: every academic section sits on one of these. */
+.card {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  max-width: calc(var(--measure) + 4rem);
+  margin: 0 auto 1.25rem;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 40px -20px rgba(0, 0, 0, 0.6);
+}
+.card p { max-width: var(--measure); }
+.card p:last-child { margin-bottom: 0; }
+
+.site-footer {
+  padding: 2rem 1rem 3rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--on-night-muted);
+}
+
+/* ---------- Draft mode (?draft) ----------
+   .draft = text Claude drafted for Martin to rewrite (always visible; yellow in draft mode)
+   .todo  = scaffolding for Martin (hidden on the live site; red dashed in draft mode) */
+.todo { display: none !important; }
+
+.draft-mode .todo {
+  display: revert !important;
+  outline: 2px dashed #d0342c;
+  outline-offset: 4px;
+}
+.draft-mode .card.todo { display: block !important; }
+.draft-mode .todo.placeholder {
+  background: #fff5f4;
+  color: #6b1a14;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.draft-mode .draft {
+  background: #fff3a0;
+  color: var(--ink);
+  box-shadow: 0 0 0 4px #fff3a0;
+  border-radius: 2px;
+}
+
+.draft-mode body::before {
+  content: "Draft mode: yellow = drafted text to rewrite · red dashed = TODO";
+  position: fixed;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  background: #fff3a0;
+  color: var(--ink);
+  font: 600 0.75rem/1.3 var(--font-mono);
+  pointer-events: none;
+}
+
+/* ---------- Motion: paused / reduced ----------
+   .motion-paused is set when the OS asks for reduced motion OR the reader
+   presses "pause animations". It switches off every CSS animation/transition. */
+.motion-paused *,
+.motion-paused *::before,
+.motion-paused *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
