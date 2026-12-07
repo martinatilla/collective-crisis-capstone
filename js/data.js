@@ -59,11 +59,12 @@ window.SITE_DATA = {
       render: 'image', src: 'media/feed-blursday.jpg', width: 1000, height: 750, credit: 'Photo: Claudio Elias (captions added)', license: 'Public domain', sourceUrl: 'https://commons.wikimedia.org/wiki/File:WallCalendar.jpg' },
 
     { id: 'feed-dad', section: 'rate-the-feed', topic: 'covid', creature: 'human', draft: true,
-      top: 'Dad\'s first video call',
-      bottom: '90% forehead, 10% "CAN YOU HEAR ME?"',
+      top: 'Dad, 40 minutes into joining his first video call',
+      bottom: '"It\'s fine. I\'ll just phone everyone."',
       handle: '@dad_has_joined', art: '👨‍🦳', bg: 'dad',
-      alt: 'Meme: a dad on his first video call, mostly forehead, shouting "can you hear me?"',
-      render: 'standin', src: null, credit: null, license: null, sourceUrl: null },
+      alt: 'Meme: an older man with white hair and a beard holds a landline phone to his ear, smiling a strained, pained smile. Captions: "Dad, 40 minutes into joining his first video call" and "It\'s fine. I\'ll just phone everyone."',
+      render: 'image', src: 'media/feed-dad.jpg', width: 452, height: 678, focus: 'center 30%',
+      credit: null, license: null, sourceUrl: null },
 
     /* ---- Day 2 · group chat video/GIF slot ---- */
     { id: 'chat-video', section: 'how-we-laughed', topic: 'covid', creature: 'none', draft: true,

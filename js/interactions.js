@@ -59,6 +59,7 @@
       pic.src = m.src;
       pic.alt = '';
       if (m.width && m.height) { pic.width = m.width; pic.height = m.height; }
+      if (m.focus) pic.style.objectPosition = m.focus; // which part of the photo stays in the square
       pic.loading = 'lazy';
       pic.decoding = 'async';
       media.appendChild(pic);
@@ -491,6 +492,17 @@
     }
   }
 
+  /* Epilogue pull-quote: the highlighter sweeps in once the line is mostly in view. */
+  function initClosingThesis() {
+    var q = document.querySelector('.closing-thesis');
+    if (!q) return;
+    if (!('IntersectionObserver' in window)) { q.classList.add('is-lit'); return; }
+    var io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { q.classList.add('is-lit'); io.disconnect(); }
+    }, { threshold: 0.6 });
+    io.observe(q);
+  }
+
   window.Interactions = {
     init: function () {
       initRateFeed();
@@ -501,6 +513,7 @@
       renderCredits();
       initShare();
       initClear();
+      initClosingThesis();
     },
     renderMeme: renderMeme
   };

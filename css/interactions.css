@@ -590,3 +590,55 @@ a.cite { white-space: nowrap; }
 .meme-photo .meme-top { top: 0.7rem; }
 .meme-photo .meme-bottom { bottom: 0.7rem; }
 .draft-mode .meme-photo .draft { -webkit-text-stroke: 0; }
+
+/* Epilogue pull-quote: the closing thesis */
+.closing-thesis {
+  position: relative;
+  margin: 2.4rem 0 2.2rem;
+  padding: 1.7rem 0.5rem 1.5rem;
+  border-top: 1px solid rgba(29, 31, 43, 0.14);
+  border-bottom: 1px solid rgba(29, 31, 43, 0.14);
+  text-align: center;
+}
+.closing-thesis::before {
+  content: "\201C";
+  position: absolute;
+  top: -0.95rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 0.55rem;
+  background: var(--card);
+  font: 700 3rem/1 var(--font-ui);
+  color: var(--lamp);
+}
+.prose .closing-thesis p {
+  max-width: 30ch;
+  margin: 0 auto;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: clamp(1.65rem, 5.2vw, 2.3rem);
+  line-height: 1.28;
+  color: var(--ink);
+}
+.closing-lead {
+  display: block;
+  font-weight: 500;
+  font-size: 0.72em;
+  color: #4a4d63;
+  margin-bottom: 0.15rem;
+}
+.thesis-mark {
+  padding: 0 0.12em;
+  background-image: linear-gradient(rgba(255, 184, 107, 0.65), rgba(255, 184, 107, 0.65));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 100% 0.4em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Sweep the highlighter in on arrival (skipped when motion is paused or reduced). */
+.js:not(.motion-paused) .closing-thesis .thesis-mark {
+  background-size: 0% 0.4em;
+  transition: background-size 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+}
+.js:not(.motion-paused) .closing-thesis.is-lit .thesis-mark { background-size: 100% 0.4em; }

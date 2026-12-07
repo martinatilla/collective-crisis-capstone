@@ -260,6 +260,20 @@
   color: #fff;
 }
 .hero-sub { color: var(--on-night-muted); font-size: 1.05rem; margin-bottom: 1.25rem; }
+.hero-abstract {
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--on-night);
+  margin-bottom: 1.4rem;
+}
+.hero-abstract-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--glow-text);
+  margin-bottom: 0.3rem;
+}
 .hero-hook {
   font-family: var(--font-ui);
   font-size: clamp(1.1rem, 2.6vw, 1.35rem);
@@ -279,6 +293,11 @@
   .hero-scene { order: 0; }
   .hero-scene .scene { max-height: calc(100svh - var(--bar-h) - 4rem); }
   .hero-text { margin: 0; }
+  /* Keep title, abstract and the start button on one screen. */
+  .hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.8rem); }
+  .hero-sub { margin-bottom: 1rem; }
+  .hero-abstract { font-size: 0.93rem; margin-bottom: 1.1rem; }
+  .hero-hook { margin-bottom: 1.1rem; }
 }
 
 /* Sky elements are moved by js/sky.js with transform/opacity only. */
