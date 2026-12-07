@@ -351,3 +351,49 @@
 .toast.is-leaving { animation: toast-out 0.25s ease-in forwards; }
 @keyframes toast-in  { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(-8px); } }
+
+/* ---------- Welcome hint: points at the sun/moon window ---------- */
+.day-hint {
+  position: fixed;
+  top: calc(var(--bar-h) + 12px);
+  right: 12px;
+  z-index: 56;
+  width: min(290px, calc(100vw - 24px));
+  padding: 0.9rem 1rem 0.85rem;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+.day-hint.is-visible { opacity: 1; transform: none; pointer-events: auto; }
+.day-hint-arrow {
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 14px;
+  background: var(--card);
+  border-radius: 3px 0 0 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+.day-hint-title { margin: 0 0 0.3rem; font: 700 1.05rem/1.3 var(--font-ui); }
+.day-hint-body { margin: 0 0 0.75rem; font-size: 0.9rem; line-height: 1.45; color: var(--ink-muted); }
+.day-hint-close {
+  min-height: 36px;
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--night);
+  color: #fff;
+  font: 600 0.85rem/1 var(--font-ui);
+  cursor: pointer;
+}
+.day-hint :focus-visible { outline-color: var(--focus-light); }
+.statusbar.is-hinting .sb-mini { animation: hint-glow 1.6s ease-in-out infinite; }
+@keyframes hint-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 184, 107, 0)); }
+  50% { filter: drop-shadow(0 0 6px rgba(255, 184, 107, 0.95)); }
+}

@@ -271,6 +271,81 @@ window.Toast = (function () {
   }
 
   /* ---------- Boot ---------- */
+  /* ---------- Welcome hint: points at the sun/moon window on every load ---------- */
+  function initDayHint() {
+    var icon = document.querySelector('.sb-mini');
+    var bar = document.getElementById('statusbar');
+    if (!icon || !bar) return;
+
+    var pop = document.createElement('div');
+    pop.className = 'day-hint';
+    pop.setAttribute('role', 'status');
+    var arrow = document.createElement('span');
+    arrow.className = 'day-hint-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    var title = document.createElement('p');
+    title.className = 'day-hint-title';
+    title.textContent = 'We lost track of days and weeks…';
+    var body = document.createElement('p');
+    body.className = 'day-hint-body draft';
+    body.textContent = html.classList.contains('motion-paused')
+      ? '…and here they slip by too. Time is slowed right now: watch the sun and moon up here, and press play to let a whole day pass every 30 seconds.'
+      : '…and here they slip by too: a whole day passes every 30 seconds. Watch the sun and moon up here, or press pause to slow time down.';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'day-hint-close';
+    close.textContent = 'Got it';
+    pop.appendChild(arrow);
+    pop.appendChild(title);
+    pop.appendChild(body);
+    pop.appendChild(close);
+
+    var timers = [], startY = window.pageYOffset, gone = false;
+
+    function place() {
+      var r = icon.getBoundingClientRect();
+      var b = bar.getBoundingClientRect();
+      var w = pop.offsetWidth;
+      var cx = r.left + r.width / 2;
+      var left = Math.max(12, Math.min(window.innerWidth - w - 12, cx - w * 0.72));
+      pop.style.top = (b.bottom + 12) + 'px';
+      pop.style.left = left + 'px';
+      arrow.style.left = (cx - left) + 'px';
+    }
+
+    function onKey(e) { if (e.key === 'Escape') dismiss(); }
+    function onScroll() { if (Math.abs(window.pageYOffset - startY) > 300) dismiss(); }
+
+    function dismiss() {
+      if (gone) return;
+      gone = true;
+      timers.forEach(clearTimeout);
+      pop.classList.remove('is-visible');
+      bar.classList.remove('is-hinting');
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', place);
+      setTimeout(function () { if (pop.parentNode) pop.parentNode.removeChild(pop); }, 400);
+    }
+
+    close.addEventListener('click', dismiss);
+    var pauseBtn = document.getElementById('btn-pause');
+    if (pauseBtn) pauseBtn.addEventListener('click', dismiss);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', place);
+
+    document.body.appendChild(pop);
+    timers.push(setTimeout(function () {
+      if (gone) return;
+      startY = window.pageYOffset;   // browsers may restore scroll position after a refresh
+      place();
+      pop.classList.add('is-visible');
+      bar.classList.add('is-hinting');
+    }, 900));
+    timers.push(setTimeout(dismiss, 14900));
+  }
+
   function boot() {
     sections = Array.prototype.slice.call(document.querySelectorAll('main > section[data-nav]'));
     PandemicClock.init({ reduced: isReduced() });
@@ -284,6 +359,7 @@ window.Toast = (function () {
     initActiveSection();
     initProgress();
     initEpilogue();
+    initDayHint();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

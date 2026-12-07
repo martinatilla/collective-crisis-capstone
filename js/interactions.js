@@ -274,7 +274,7 @@
     panel.setAttribute('role', 'group');
     panel.setAttribute('aria-label', 'Rate post ' + (index + 1) + ' of ' + total);
     var head = el('p', 'rate-head');
-    head.appendChild(el('span', '', 'Post ' + (index + 1) + ' of ' + total));
+    head.appendChild(el('span', '', 'Rate this post'));
     var done = el('span', 'rate-done', '✓ Rated');
     done.hidden = !isRated(meme.id);
     head.appendChild(done);
@@ -308,6 +308,153 @@
       var post = document.querySelector('.feed-item[data-meme-id="' + m.id + '"] .rate-done');
       if (post) post.hidden = !isRated(m.id);
     });
+    if (carousel) carousel.refresh();
+  }
+
+  /* ----------------------------------------------------------
+     Feed carousel: one post at a time. Arrows + "Post 3 of 7"
+     above the post, clickable dots (filled once rated), a big
+     Next button under the ratings, swipe on touch screens and
+     arrow keys on the controls. Without JS nothing renders anyway.
+     ---------------------------------------------------------- */
+  var carousel = null;
+
+  function initFeedCarousel(list) {
+    var items = Array.prototype.slice.call(list.querySelectorAll('.feed-item'));
+    var n = items.length;
+    if (n < 2) return;
+    var wrap = list.parentNode;
+    var current = 0;
+
+    list.setAttribute('aria-roledescription', 'carousel');
+    items.forEach(function (item, i) {
+      item.setAttribute('role', 'group');
+      item.setAttribute('aria-roledescription', 'post');
+      item.setAttribute('aria-label', (i + 1) + ' of ' + n);
+    });
+
+    // Top bar: ‹ Prev · Post 3 of 7 · Next ›
+    var nav = el('div', 'feed-nav');
+    var prev = el('button', 'feed-arrow', '‹ Prev');
+    prev.type = 'button';
+    prev.setAttribute('aria-label', 'Previous post');
+    var status = el('p', 'feed-status');
+    status.setAttribute('aria-live', 'polite');
+    var next = el('button', 'feed-arrow', 'Next ›');
+    next.type = 'button';
+    next.setAttribute('aria-label', 'Next post');
+    nav.appendChild(prev);
+    nav.appendChild(status);
+    nav.appendChild(next);
+
+    // Dots: jump to any post; filled once that post is rated.
+    var dots = el('div', 'feed-dots');
+    dots.setAttribute('role', 'group');
+    dots.setAttribute('aria-label', 'Jump to a post');
+    var dotBtns = items.map(function (item, i) {
+      var d = el('button', 'feed-dot');
+      d.type = 'button';
+      d.addEventListener('click', function () { show(i); });
+      dots.appendChild(d);
+      return d;
+    });
+
+    wrap.insertBefore(nav, list);
+    wrap.insertBefore(dots, list);
+
+    // Under the post: a big Next, or "On to Day 2" on the last post.
+    var after = el('div', 'feed-after');
+    var bigNext = el('button', 'btn feed-next', 'Next post →');
+    bigNext.type = 'button';
+    var onward = el('a', 'btn feed-onward', 'On to Day 2 ↓');
+    onward.href = '#how-we-laughed';
+    after.appendChild(bigNext);
+    after.appendChild(onward);
+    list.parentNode.insertBefore(after, list.nextSibling);
+
+    function keepInView() {
+      // After paging from the bottom button, bring the top of the new post back into view.
+      var bar = document.querySelector('.statusbar');
+      var offset = (bar ? bar.offsetHeight : 46) + 12;
+      var top = wrap.getBoundingClientRect().top;
+      if (top < offset) {
+        var reduce = document.documentElement.classList.contains('motion-paused');
+        window.scrollTo({ top: window.pageYOffset + top - offset, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    }
+
+    function show(i, opts) {
+      i = Math.max(0, Math.min(n - 1, i));
+      var dir = i > current ? 'next' : i < current ? 'prev' : '';
+      current = i;
+      items.forEach(function (item, k) {
+        item.hidden = k !== i;
+        item.classList.remove('is-entering-next', 'is-entering-prev');
+      });
+      if (dir) {
+        void items[i].offsetWidth; // restart the entrance animation
+        items[i].classList.add('is-entering-' + dir);
+      }
+      // Start loading the following post's image so paging feels instant.
+      var upcoming = items[i + 1] && items[i + 1].querySelector('img');
+      if (upcoming) upcoming.loading = 'eager';
+      refresh();
+      if (opts && opts.scroll) keepInView();
+    }
+
+    function refresh() {
+      status.textContent = 'Post ' + (current + 1) + ' of ' + n;
+      prev.disabled = current === 0;
+      next.disabled = current === n - 1;
+      var last = current === n - 1;
+      bigNext.hidden = last;
+      onward.hidden = !last;
+      var ready = isRated(feedMemes[current].id);
+      bigNext.classList.toggle('is-ready', ready);
+      onward.classList.toggle('is-ready', ready);
+      dotBtns.forEach(function (d, k) {
+        var rated = isRated(feedMemes[k].id);
+        d.classList.toggle('is-rated', rated);
+        d.setAttribute('aria-label', 'Post ' + (k + 1) + (rated ? ', rated' : ', not rated yet'));
+        if (k === current) d.setAttribute('aria-current', 'true');
+        else d.removeAttribute('aria-current');
+      });
+    }
+
+    prev.addEventListener('click', function () { show(current - 1); });
+    next.addEventListener('click', function () { show(current + 1); });
+    bigNext.addEventListener('click', function () { show(current + 1, { scroll: true }); });
+
+    // Arrow keys while focus is on the arrows or dots (not on the rating scales,
+    // where arrow keys already move between 1–5).
+    function onKey(e) {
+      if (e.key === 'ArrowRight') { show(current + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { show(current - 1); e.preventDefault(); }
+      else return;
+      var focusTarget = nav.contains(e.target) ? (e.key === 'ArrowRight' ? next : prev) : dotBtns[current];
+      if (focusTarget.disabled) focusTarget = dotBtns[current];
+      focusTarget.focus();
+    }
+    nav.addEventListener('keydown', onKey);
+    dots.addEventListener('keydown', onKey);
+
+    // Swipe left/right on the post itself (not on the rating panel).
+    var sx = null, sy = null;
+    list.addEventListener('touchstart', function (e) {
+      if (e.target.closest('.rate')) { sx = null; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    }, { passive: true });
+    list.addEventListener('touchend', function (e) {
+      if (sx === null) return;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    // Open on the first post that still needs rating.
+    var firstOpen = feedMemes.findIndex(function (m) { return !isRated(m.id); });
+    carousel = { show: show, refresh: refresh };
+    show(firstOpen === -1 ? 0 : firstOpen);
   }
 
   function initRateFeed() {
@@ -322,6 +469,7 @@
       item.appendChild(buildRatePanel(m, i, feedMemes.length));
       list.appendChild(item);
     });
+    initFeedCarousel(list);
 
     list.addEventListener('change', function (e) {
       var t = e.target;
@@ -338,6 +486,7 @@
       ratings = {};
       var inputs = list.querySelectorAll('input[type="radio"]');
       for (var i = 0; i < inputs.length; i++) inputs[i].checked = false;
+      if (carousel) carousel.show(0);
       updateFeedProgress();
       renderResults();
     });
