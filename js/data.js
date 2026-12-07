@@ -22,6 +22,21 @@ window.SITE_DATA = {
       render: 'image', src: 'media/feed-concerns.webp', width: 1764, height: 1179,
       credit: null, license: null, sourceUrl: null },
 
+    /* Two of the memes Akram et al. (2021) used in their study (Figure 1, panels B and D). */
+    { id: 'feed-akram-coughing', section: 'rate-the-feed', topic: 'covid', creature: 'none', study: 'akram2021',
+      creditLabel: '"Laughing at corona memes turns into coughing"',
+      handle: '@corona_meme_feed',
+      alt: 'Meme captioned "When you are laughing at all the corona memes but the laughing suddenly turns into coughing", above two photos of a weathered panda statue, the second a close-up of its wide-eyed, alarmed face.',
+      render: 'image', src: 'media/feed-akram-coughing.webp', width: 476, height: 514,
+      credit: 'Creator unknown; one of the study memes shown in Akram et al. (2021), Figure 1 (image source: Snappygoat)', license: 'Public Domain Mark 1.0 / CC0 1.0 (as stated in the paper)', sourceUrl: 'https://www.nature.com/articles/s41598-021-00857-8/figures/1' },
+
+    { id: 'feed-akram-pandemic', section: 'rate-the-feed', topic: 'covid', creature: 'human', study: 'akram2021',
+      creditLabel: '"Me during pandemic"',
+      handle: '@corona_meme_feed',
+      alt: 'Cartoon meme captioned "Me during pandemic": a man sprays an aerosol can into the face of a small child who reaches toward him, keeping the child at arm\'s length.',
+      render: 'image', src: 'media/feed-akram-pandemic.webp', width: 540, height: 603,
+      credit: 'Creator unknown; one of the study memes shown in Akram et al. (2021), Figure 1 (image source: Snappygoat)', license: 'Public Domain Mark 1.0 / CC0 1.0 (as stated in the paper)', sourceUrl: 'https://www.nature.com/articles/s41598-021-00857-8/figures/1' },
+
     { id: 'feed-mute', section: 'rate-the-feed', topic: 'covid', creature: 'human', draft: true,
       top: 'When you finally make your big point in the meeting',
       bottom: '…and someone says "you\'re on mute"',
